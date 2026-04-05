@@ -1,13 +1,27 @@
-package com.flightbooking.booking.api;
+package com.flightbooking.booking.controller;
 
+import com.flightbooking.booking.exception.NoSeatsAvailableException;
+import com.flightbooking.booking.service.BookingService;
+import com.flightbooking.booking.store.BookingStore;
+import com.flightbooking.booking.store.FlightStore;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -17,11 +31,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 class BookingControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private FlightStore flightStore;
+
+    @Autowired
+    private BookingStore bookingStore;
+
+    @Autowired
+    private BookingService bookingService;
+
+    @BeforeEach
+    void resetState() {
+        flightStore.reset();
+        bookingStore.clear();
+    }
 
     @Test
     void shouldCreateBookingWhenSeatsAreAvailable() throws Exception {
@@ -94,5 +122,73 @@ class BookingControllerTest {
                 .andExpect(jsonPath("$.errors.flightNumber").exists())
                 .andExpect(jsonPath("$.errors.passengerName").exists())
                 .andExpect(jsonPath("$.errors.seatCount").exists());
+    }
+
+    @Test
+    void shouldRejectRequestWhenSeatCountExceedsRemainingCapacity() throws Exception {
+        mockMvc.perform(post("/bookings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "flightNumber": "BA202",
+                                  "passengerName": "Ava Patel",
+                                  "seatCount": 2
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/bookings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "flightNumber": "BA202",
+                                  "passengerName": "Noah Singh",
+                                  "seatCount": 2
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", containsString("only 1 left")));
+    }
+
+    @Test
+    void shouldPreventOverbookingUnderConcurrentRequests() throws Exception {
+        ExecutorService executor = Executors.newFixedThreadPool(3);
+        CountDownLatch ready = new CountDownLatch(3);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Boolean>> futures = new ArrayList<>();
+
+        try {
+            for (int i = 0; i < 3; i++) {
+                int passengerNumber = i;
+                futures.add(executor.submit(() -> {
+                    ready.countDown();
+                    start.await(1, TimeUnit.SECONDS);
+                    try {
+                        bookingService.createBooking("AI101", "Passenger-" + passengerNumber, 1);
+                        return true;
+                    } catch (NoSeatsAvailableException exception) {
+                        return false;
+                    }
+                }));
+            }
+
+            assertTrue(ready.await(1, TimeUnit.SECONDS));
+            start.countDown();
+
+            int successCount = 0;
+            int rejectedCount = 0;
+            for (Future<Boolean> future : futures) {
+                if (future.get(1, TimeUnit.SECONDS)) {
+                    successCount++;
+                } else {
+                    rejectedCount++;
+                }
+            }
+
+            assertEquals(2, successCount);
+            assertEquals(1, rejectedCount);
+        } finally {
+            executor.shutdownNow();
+        }
     }
 }

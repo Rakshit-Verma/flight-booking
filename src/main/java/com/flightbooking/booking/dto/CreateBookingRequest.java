@@ -1,4 +1,4 @@
-package com.flightbooking.booking.api;
+package com.flightbooking.booking.dto;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

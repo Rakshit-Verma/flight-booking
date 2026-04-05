@@ -1,7 +1,8 @@
-package com.flightbooking.booking.api;
+package com.flightbooking.booking.controller;
 
-import com.flightbooking.booking.domain.FlightNotFoundException;
-import com.flightbooking.booking.domain.NoSeatsAvailableException;
+import com.flightbooking.booking.dto.ApiErrorResponse;
+import com.flightbooking.booking.exception.FlightNotFoundException;
+import com.flightbooking.booking.exception.NoSeatsAvailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

@@ -1,4 +1,6 @@
-package com.flightbooking.booking.domain;
+package com.flightbooking.booking.model;
+
+import com.flightbooking.booking.exception.NoSeatsAvailableException;
 
 public class Flight {
     private final String flightNumber;

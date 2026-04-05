@@ -1,6 +1,6 @@
-package com.flightbooking.booking.api;
+package com.flightbooking.booking.dto;
 
-import com.flightbooking.booking.domain.Booking;
+import com.flightbooking.booking.model.Booking;
 
 public record BookingResponse(
         String bookingId,

@@ -1,4 +1,4 @@
-package com.flightbooking.booking.domain;
+package com.flightbooking.booking.model;
 
 public record Booking(
         String id,

@@ -1,7 +1,9 @@
-package com.flightbooking.booking.api;
+package com.flightbooking.booking.controller;
 
-import com.flightbooking.booking.domain.Booking;
-import com.flightbooking.booking.domain.BookingService;
+import com.flightbooking.booking.dto.BookingResponse;
+import com.flightbooking.booking.dto.CreateBookingRequest;
+import com.flightbooking.booking.model.Booking;
+import com.flightbooking.booking.service.BookingService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;

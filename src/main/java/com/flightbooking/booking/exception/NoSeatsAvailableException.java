@@ -1,4 +1,4 @@
-package com.flightbooking.booking.domain;
+package com.flightbooking.booking.exception;
 
 public class NoSeatsAvailableException extends RuntimeException {
 

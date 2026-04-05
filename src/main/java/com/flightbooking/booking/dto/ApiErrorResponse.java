@@ -1,4 +1,4 @@
-package com.flightbooking.booking.api;
+package com.flightbooking.booking.dto;
 
 import java.time.Instant;
 import java.util.Map;

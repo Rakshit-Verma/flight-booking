@@ -1,0 +1,8 @@
+booking:
+  flights:
+    - number: AI101
+      capacity: 2
+    - number: BA202
+      capacity: 3
+    - number: LH303
+      capacity: 5
