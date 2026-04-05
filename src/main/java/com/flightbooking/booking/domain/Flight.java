@@ -22,7 +22,14 @@ public class Flight {
         return bookedSeats;
     }
 
+    public int availableSeats() {
+        return capacity - bookedSeats;
+    }
+
     public void reserveSeats(int seatCount) {
+        if (availableSeats() < seatCount) {
+            throw new NoSeatsAvailableException(flightNumber, seatCount, availableSeats());
+        }
         bookedSeats += seatCount;
     }
 }

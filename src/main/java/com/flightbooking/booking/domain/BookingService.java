@@ -21,12 +21,14 @@ public class BookingService {
     public Booking createBooking(String flightNumber, String passengerName, int seatCount) {
         Flight flight = flights.get(flightNumber);
         if (flight == null) {
-            throw new IllegalArgumentException("Unknown flight number: " + flightNumber);
+            throw new FlightNotFoundException(flightNumber);
         }
 
-        Booking booking = new Booking(UUID.randomUUID().toString(), flightNumber, passengerName, seatCount);
-        flight.reserveSeats(seatCount);
-        bookings.put(booking.id(), booking);
-        return booking;
+        synchronized (flight) {
+            flight.reserveSeats(seatCount);
+            Booking booking = new Booking(UUID.randomUUID().toString(), flightNumber, passengerName, seatCount);
+            bookings.put(booking.id(), booking);
+            return booking;
+        }
     }
 }
